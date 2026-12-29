@@ -2,17 +2,22 @@
 // tests/unikey/run.sh builds it with the host compiler and types Telex keys
 // through it, so the native engine is checked without a phone.
 //
-// Usage: unikey_tool [--modern] [--no-restore] [--no-spellcheck] <keys>
+// Usage: unikey_tool [--modern] [--no-restore] [--no-spellcheck] [--preview] <keys>
 //   <keys>  Telex keystrokes. '<' is Backspace, '|' is Space (word end:
 //           processWordEnd auto-restores non-Vietnamese words, then commits
-//           and starts a new word). Prints the composing word after the last
-//           key, or the committed word if the sequence ends with '|'.
+//           and starts a new word). --preview snapshots MyKbEngine and runs a
+//           word-end preview after every key, matching UnikeyTelex + JNI.
+//           Prints the composing word after the last key, or the committed
+//           word if the sequence ends with '|'.
 #include <cctype>
 #include <cstdio>
 #include <cstring>
 #include <string>
+#include "ukengine/ukengine.h"
 #include "ukengine/unikey.h"
 #include "ukengine/vnconv.h"
+
+extern UkEngine MyKbEngine;
 
 namespace {
 
@@ -60,20 +65,35 @@ std::string commit() {
   return word;
 }
 
+void previewSnapshot() {
+  if (g_composing.empty()) return;
+  UkEngine savedEngine = MyKbEngine;
+  std::string savedComposing = g_composing;
+  UnikeySetCapsState(0, 0);
+  UnikeyFilter(' ');
+  if (UnikeyBackspaces > 0 || UnikeyBufChars > 0) {
+    applyLastDiff();
+    if (!g_composing.empty() && g_composing.back() == ' ') g_composing.pop_back();
+  }
+  MyKbEngine = savedEngine;
+  g_composing = std::move(savedComposing);
+}
+
 } // namespace
 
 int main(int argc, char **argv) {
-  bool modern = false, restore = true, spellCheck = true;
+  bool modern = false, restore = true, spellCheck = true, preview = false;
   const char *keys = nullptr;
   for (int i = 1; i < argc; i++) {
     if (std::strcmp(argv[i], "--modern") == 0) modern = true;
     else if (std::strcmp(argv[i], "--no-restore") == 0) restore = false;
     else if (std::strcmp(argv[i], "--no-spellcheck") == 0) spellCheck = false;
+    else if (std::strcmp(argv[i], "--preview") == 0) preview = true;
     else if (keys == nullptr) keys = argv[i];
     else { std::fprintf(stderr, "unikey_tool: unexpected argument %s\n", argv[i]); return 2; }
   }
   if (keys == nullptr) {
-    std::fprintf(stderr, "usage: unikey_tool [--modern] [--no-restore] [--no-spellcheck] <keys>\n");
+    std::fprintf(stderr, "usage: unikey_tool [--modern] [--no-restore] [--no-spellcheck] [--preview] <keys>\n");
     return 2;
   }
 
@@ -93,9 +113,9 @@ int main(int argc, char **argv) {
   bool lastWasCommit = false;
   for (const char *p = keys; *p; p++) {
     unsigned char ch = static_cast<unsigned char>(*p);
-    if (ch == '<') { backspace(); lastWasCommit = false; }
+    if (ch == '<') { backspace(); lastWasCommit = false; if (preview) previewSnapshot(); }
     else if (ch == '|') { committed = commit(); lastWasCommit = true; }
-    else { key(ch); lastWasCommit = false; }
+    else { key(ch); lastWasCommit = false; if (preview) previewSnapshot(); }
   }
   std::printf("%s\n", lastWasCommit ? committed.c_str() : g_composing.c_str());
   return 0;
