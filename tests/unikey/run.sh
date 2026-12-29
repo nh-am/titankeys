@@ -68,8 +68,7 @@ check "chua with per-key preview"      'chuwa|'    chưa   --preview
 # The 2nd key of a double undid its mark (office, pass, coffee, boss); restore must not keep its undone letter.
 check "offfice keys stay office"        'offfice|'  offfice
 check "passs keys stay passs"            'passs|'     passs
-check "office restored twice"           'office|office|' "office
-office"
+check "office restored twice"           'office|office|' office
 
 if [ "$fail" -ne 0 ]; then
   echo "tests/unikey: FAILED" >&2
