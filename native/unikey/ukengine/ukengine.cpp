@@ -2188,10 +2188,10 @@ int UkEngine::macroMatch(UkKeyEvent & ev)
 }
 
 //----------------------------------------------------
-int UkEngine::restoreKeyStrokes(int & backs, unsigned char *outBuf, int & outSize, UkOutputType & outType)
+int UkEngine::restoreKeyStrokes(int & backs, unsigned char *outBuf, int & outSize, UkOutputType & outType, bool requireMark)
 {
     outType = UkKeyOutput;
-    if (!lastWordHasVnMark()) {
+    if (requireMark && !lastWordHasVnMark()) {
         backs = 0;
         outSize = 0;
         return 0;
@@ -2299,7 +2299,8 @@ int UkEngine::processWordEnd(UkKeyEvent & ev)
     int outSize = 0;
     if (m_pCtrl->options.autoNonVnRestore && lastWordIsNonVn()) {
         outSize = *m_pOutSize;
-        if (restoreKeyStrokes(m_backs, m_pOutBuf, outSize, m_outType)) {
+        // Also restore words whose mark was already undone (e.g. office -> ofice, pass -> pas).
+        if (restoreKeyStrokes(m_backs, m_pOutBuf, outSize, m_outType, false)) {
             m_keyRestored = true;
             m_outputWritten = true;
         }

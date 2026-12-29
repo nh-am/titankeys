@@ -77,7 +77,7 @@ public:
 
     int processBackspace(int & backs, unsigned char *outBuf, int & outSize, UkOutputType & outType);
     void reset();
-    int restoreKeyStrokes(int & backs, unsigned char *outBuf, int & outSize, UkOutputType & outType);
+    int restoreKeyStrokes(int & backs, unsigned char *outBuf, int & outSize, UkOutputType & outType, bool requireMark = true);
 
     //following methods must be public just to enable the use of pointers to them
     //they should not be called from outside.
