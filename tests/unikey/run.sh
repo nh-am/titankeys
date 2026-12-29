@@ -2,7 +2,8 @@
 # UniKey's ukengine on a PC, no phone needed: builds native/unikey/unikey_tool.cc
 # with the host compiler and types Telex keys through it. The expectations are
 # UniKey on Windows in Telex: traditional tone style by default, auto-restore of
-# non-Vietnamese words at word end ('|' in a sequence), Backspace '<'.
+# non-Vietnamese words at word end ('|' in a sequence), Backspace '<' deletes
+# the last displayed character (matching Windows UniKey).
 # The Android library is the same code through JNI (native/unikey/build.sh).
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -10,7 +11,12 @@ cxx="${CXX:-c++}"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 tool="$work/unikey_tool"
-"$cxx" -std=c++17 -O1 -Wno-invalid-source-encoding -Wno-deprecated-declarations \
+# ukengine requires -funsigned-char (data.cpp stores 0x80..0xFF bytes in char arrays).
+extra=()
+if "$cxx" --version 2>/dev/null | grep -qi clang; then
+  extra+=(-Wno-invalid-source-encoding)
+fi
+"$cxx" -std=c++17 -O1 -funsigned-char "${extra[@]}" -Wno-deprecated-declarations \
   -I native/unikey native/unikey/ukengine/*.cpp native/unikey/unikey_tool.cc -o "$tool"
 
 fail=0
@@ -38,16 +44,17 @@ check "a new tone replaces the old"    asf       à
 check "the same tone key undoes it"    ass       as
 check "the same hat key undoes it"     aaa       aa
 check "w alone is ư"                   w         ư
-check "backspace takes the tone off"   tieengs<  tiêng
-check "backspace after a tone key"     hoaf<     hoa
+check "backspace removes last char"    tieengs<  tiến
+check "backspace keeps tone on o"      hoaf<     hò
 
 # Word end: auto-restore puts back the raw keystrokes of a non-Vietnamese word,
-# as UniKey on Windows does with the option on. '|' is Space.
+# as UniKey on Windows does with the option on. '|' is Space (processWordEnd).
 check "english word restored"          status|   status
 check "user restored"                  user|     user
 check "office restored"                office|   office
 check "add restored"                   add|      add
 check "vietnamese word not restored"   tieengs|  tiếng
+check "mid-sequence commit resets"     status|ddi đi
 
 if [ "$fail" -ne 0 ]; then
   echo "tests/unikey: FAILED" >&2

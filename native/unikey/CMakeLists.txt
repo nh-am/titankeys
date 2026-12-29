@@ -28,7 +28,9 @@ target_include_directories(ukengine PUBLIC ${CMAKE_SOURCE_DIR}/ukengine)
 set_target_properties(ukengine PROPERTIES POSITION_INDEPENDENT_CODE ON)
 # charset.cpp carries legacy non-UTF-8 bytes; upstream builds it the same way.
 target_compile_options(ukengine PRIVATE
-  -funsigned-char -Wno-invalid-source-encoding -Wno-deprecated-declarations)
+  -funsigned-char
+  $<$<CXX_COMPILER_ID:Clang>:-Wno-invalid-source-encoding>
+  -Wno-deprecated-declarations)
 
 if(ANDROID)
   # The app's library: ukengine and the JNI layer, nothing else exported.

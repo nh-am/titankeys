@@ -3,9 +3,9 @@ package com.titankeys.unikey
 /**
  * The JNI layer over UniKey's ukengine, native/unikey/unikey_jni.cc, in libunikey_tk.so. One engine for the whole
  * keyboard, on the keyboard's main thread, like [com.titankeys.rime.RimeNative]. Each call returns the whole word
- * being composed (the JNI layer applies ukengine's backspace diffs itself), or "" when nothing is being composed.
- * [com.titankeys.keyboard.UnikeyTelexComposer] uses it; where the library cannot load, that composer types with
- * [com.titankeys.keyboard.TelexComposer] instead, so Vietnamese never stops working.
+ * being composed (the JNI layer applies ukengine's backspace diffs and pass-through keys), or "" when nothing is
+ * being composed. [com.titankeys.keyboard.UnikeyTelexComposer] uses it; where the library cannot load, that
+ * composer types with [com.titankeys.keyboard.TelexComposer] instead, so Vietnamese never stops working.
  */
 object UnikeyNative {
     @Volatile private var loaded = false
@@ -33,11 +33,11 @@ object UnikeyNative {
     /** Backspace. Returns the composing word after it. */
     fun backspace(): String = nativeBackspace() ?: ""
 
-    /**
-     * Word end, as UniKey on Windows does it on Space: a word that is not Vietnamese gets its raw keystrokes back.
-     * Returns the word Space would write. The caller resets and replays the keys if it wants to keep composing.
-     */
-    fun restore(): String = nativeRestore() ?: ""
+    /** Non-destructive preview of what Space writes (after auto-restore for non-Vietnamese words). */
+    fun previewCommit(): String = nativePreviewCommit() ?: ""
+
+    /** Word end (Space/Enter/mark): runs ukengine's auto-restore check, returns the committed word, and resets. */
+    fun commit(): String = nativeCommit() ?: ""
 
     /** Drops the word being composed (field changed, word committed, choice picked). */
     fun reset() {
@@ -53,6 +53,7 @@ object UnikeyNative {
     @JvmStatic private external fun nativeSetOption(name: String, on: Boolean)
     @JvmStatic private external fun nativeKey(ch: Int, shift: Boolean): String?
     @JvmStatic private external fun nativeBackspace(): String?
-    @JvmStatic private external fun nativeRestore(): String?
+    @JvmStatic private external fun nativePreviewCommit(): String?
+    @JvmStatic private external fun nativeCommit(): String?
     @JvmStatic private external fun nativeReset()
 }
