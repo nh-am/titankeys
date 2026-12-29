@@ -4,9 +4,9 @@
 //
 // Usage: unikey_tool [--modern] [--no-restore] [--no-spellcheck] <keys>
 //   <keys>  Telex keystrokes. '<' is Backspace, '|' is Space (word end:
-//           auto-restore applies, then the word is committed and a new one
-//           starts). Prints the composing word after the last key, or the
-//           committed word if the sequence ends with '|'.
+//           processWordEnd auto-restores non-Vietnamese words, then commits
+//           and starts a new word). Prints the composing word after the last
+//           key, or the committed word if the sequence ends with '|'.
 #include <cctype>
 #include <cstdio>
 #include <cstring>
@@ -35,7 +35,11 @@ void applyLastDiff() {
 void key(unsigned char ch) {
   UnikeySetCapsState(std::isupper(ch) ? 1 : 0, 0);
   UnikeyFilter(ch);
-  applyLastDiff();
+  if (UnikeyBackspaces == 0 && UnikeyBufChars == 0) {
+    g_composing.push_back(static_cast<char>(ch));
+  } else {
+    applyLastDiff();
+  }
 }
 
 void backspace() {
@@ -44,8 +48,12 @@ void backspace() {
 }
 
 std::string commit() {
-  UnikeyRestoreKeyStrokes();
-  applyLastDiff();
+  UnikeySetCapsState(0, 0);
+  UnikeyFilter(' ');
+  if (UnikeyBackspaces > 0 || UnikeyBufChars > 0) {
+    applyLastDiff();
+    if (!g_composing.empty() && g_composing.back() == ' ') g_composing.pop_back();
+  }
   std::string word = g_composing;
   UnikeyResetBuf();
   g_composing.clear();

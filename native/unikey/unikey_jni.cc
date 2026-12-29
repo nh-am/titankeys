@@ -3,21 +3,27 @@
 //
 // ukengine speaks in desktop diffs: after each key it reports how many
 // characters to delete (UnikeyBackspaces, in Unicode code points for
-// CONV_CHARSET_XUTF8) and the replacement bytes to append. TitanKeys' engines
-// instead return the whole word being composed, so this layer keeps that word
-// as UTF-8 (g_composing) and applies each diff to it. The engine is a global
+// CONV_CHARSET_XUTF8) and the replacement bytes to append, and returns 0/0 when
+// the key passes through unchanged. TitanKeys' engines instead return the whole
+// word being composed, so this layer keeps that word as UTF-8 (g_composing) and
+// applies each diff (or appends the pass-through key). The engine is a global
 // singleton driven from the keyboard's main thread only, so no locking.
 //
 // Options match UniKey on Windows with the defaults in ukengine/unikey.cpp,
 // except auto-restore, which is on: a finished word that is not Vietnamese
-// gets its raw keystrokes back ("status" stays "status"). Tone style is the
-// traditional one ("hòa"), as UniKey's modernStyle=0.
+// gets its raw keystrokes back at word end ("status" stays "status"). Tone
+// style is the traditional one ("hòa"), as UniKey's modernStyle=0.
 #include <jni.h>
 #include <cctype>
 #include <cstring>
 #include <string>
+#include "ukengine/ukengine.h"
 #include "ukengine/unikey.h"
 #include "ukengine/vnconv.h"
+
+// Defined non-static in ukengine/unikey.cpp; copied only for non-destructive
+// Space preview (UkEngine owns no heap pointers).
+extern UkEngine MyKbEngine;
 
 namespace {
 
@@ -41,6 +47,29 @@ void popCodePoints(std::string &s, int backs) {
 void applyLastDiff() {
   if (UnikeyBackspaces > 0) popCodePoints(g_composing, UnikeyBackspaces);
   if (UnikeyBufChars > 0) g_composing.append(reinterpret_cast<const char *>(UnikeyBuf), UnikeyBufChars);
+}
+
+void feedKey(unsigned int ch, bool shift) {
+  UnikeySetCapsState(shift ? 1 : 0, 0);
+  UnikeyFilter(ch);
+  if (UnikeyBackspaces == 0 && UnikeyBufChars == 0) {
+    // Pass-through key: ukengine did not rewrite anything, so append ch as typed.
+    g_composing.push_back(static_cast<char>(ch));
+  } else {
+    applyLastDiff();
+  }
+}
+
+// Runs ukengine's real word-end handler (processWordEnd via ' '), which
+// auto-restores raw keystrokes ONLY when spellCheckEnabled && autoNonVnRestore
+// && lastWordIsNonVn(), leaving valid Vietnamese words intact.
+void finishWordInPlace() {
+  UnikeySetCapsState(0, 0);
+  UnikeyFilter(' ');
+  if (UnikeyBackspaces > 0 || UnikeyBufChars > 0) {
+    applyLastDiff();
+    if (!g_composing.empty() && g_composing.back() == ' ') g_composing.pop_back();
+  }
 }
 
 void setupOnce() {
@@ -87,9 +116,7 @@ Java_com_titankeys_unikey_UnikeyNative_nativeSetOption(JNIEnv *env, jclass, jstr
 JNIEXPORT jstring JNICALL
 Java_com_titankeys_unikey_UnikeyNative_nativeKey(JNIEnv *env, jclass, jint ch, jboolean shift) {
   setupOnce();
-  UnikeySetCapsState(shift ? 1 : 0, 0);
-  UnikeyFilter(static_cast<unsigned int>(ch));
-  applyLastDiff();
+  feedKey(static_cast<unsigned int>(ch), shift == JNI_TRUE);
   return env->NewStringUTF(g_composing.c_str());
 }
 
@@ -101,14 +128,32 @@ Java_com_titankeys_unikey_UnikeyNative_nativeBackspace(JNIEnv *env, jclass) {
   return env->NewStringUTF(g_composing.c_str());
 }
 
-// Word end, as Windows UniKey does it on Space: if the word is not Vietnamese
-// and auto-restore is on, the composing word becomes the raw keystrokes.
+// Non-destructive preview of what Space will write (after auto-restore),
+// without disturbing the live composing state.
 JNIEXPORT jstring JNICALL
-Java_com_titankeys_unikey_UnikeyNative_nativeRestore(JNIEnv *env, jclass) {
+Java_com_titankeys_unikey_UnikeyNative_nativePreviewCommit(JNIEnv *env, jclass) {
   setupOnce();
-  UnikeyRestoreKeyStrokes();
-  applyLastDiff();
-  return env->NewStringUTF(g_composing.c_str());
+  if (g_composing.empty()) return env->NewStringUTF("");
+  UkEngine savedEngine = MyKbEngine;
+  std::string savedComposing = g_composing;
+  finishWordInPlace();
+  std::string result = g_composing;
+  MyKbEngine = savedEngine;
+  g_composing = std::move(savedComposing);
+  return env->NewStringUTF(result.c_str());
+}
+
+// Word end, as Windows UniKey does it on Space: auto-restores non-Vietnamese
+// words, keeps valid Vietnamese words, then resets the engine for the next word.
+JNIEXPORT jstring JNICALL
+Java_com_titankeys_unikey_UnikeyNative_nativeCommit(JNIEnv *env, jclass) {
+  setupOnce();
+  if (g_composing.empty()) return env->NewStringUTF("");
+  finishWordInPlace();
+  std::string result = g_composing;
+  UnikeyResetBuf();
+  g_composing.clear();
+  return env->NewStringUTF(result.c_str());
 }
 
 JNIEXPORT void JNICALL
