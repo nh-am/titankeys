@@ -4248,7 +4248,7 @@ class TitanKeysIme : InputMethodService() {
     private fun typePanelItem(item: String) {
         // A code being typed goes first, as its first choice; suggestions with no code are cleared, not picked.
         val choices = openPicker() as? LanguagePicker.Choices
-        if (!field.exact && choices != null && ChineseKeys.usesBar(languages.current))
+        if (!field.exact && choices != null && (ChineseKeys.usesBar(languages.current) || usesInlineComposition()))
             languages.engine?.let { engineState(if (choices.state.composing) it.space() else it.reset()) }
         if (field.exact) commitExact(item) else composer.symbol(item)
         if (modifiers.panel == Modifiers.Panel.Emoji) emoji?.use(item)?.let { recents ->
@@ -5142,7 +5142,8 @@ class TitanKeysIme : InputMethodService() {
         // Alt's symbols are the keyboard's, but in Chinese Rime turns their punctuation into Chinese marks, and a code typed
         // goes first (docs/languages.md, "Chinese on the bar").
         val alt = meta and KeyEvent.META_ALT_MASK != 0
-        if (alt && !chinese) return false
+        val inline = usesInlineComposition()
+        if (alt && !chinese && !inline) return false
         val letter = event.keyCode in KeyEvent.KEYCODE_A..KeyEvent.KEYCODE_Z
         // A held letter types nothing more into the code: its hold gives its symbol (replaceHeldLetter).
         if (chinese && letter && !alt && event.repeatCount > 0) return true
@@ -5159,6 +5160,8 @@ class TitanKeysIme : InputMethodService() {
                     Character.isValidCodePoint(it) && !Character.isISOControl(it) && it and KeyCharacterMap.COMBINING_ACCENT == 0 }
                     ?.let { String(Character.toChars(it)) }
                 if (text == null || text.length != 1) return false
+                // Alt on non-Chinese inline engines only flushes on marks/digits, never letters.
+                if (alt && !chinese && text[0].isLetter()) return false
                 engine.key(text[0])
             }
         }
@@ -5202,7 +5205,7 @@ class TitanKeysIme : InputMethodService() {
             if (pick != null) {
                 composer.paste(text, engineWord = true)
                 chineseOffers.submitted(pick)
-            } else if (pendingInput.isNotEmpty()) enqueue { composer.paste(text, engineWord = true) }
+            } else if (pendingInput.isNotEmpty() && state.handled) enqueue { composer.paste(text, engineWord = true) }
             else composer.paste(text, engineWord = true)
             // What was picked stays one word for every gesture and the bar ([PickedWords]).
             pickedWords.picked(text)

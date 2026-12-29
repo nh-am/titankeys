@@ -59,6 +59,18 @@ check "add restored"                   'add|'      add
 check "vietnamese word not restored"   'tieengs|'  tiếng
 check "mid-sequence commit resets"     'status|ddi' đi
 
+# Same sequences with a non-destructive Space preview after every key (exact JNI call pattern).
+check "office with per-key preview"    'office|'   office --preview
+check "pass with per-key preview"      'pass|'     pass   --preview
+check "coffee with per-key preview"    'coffee|'   coffee --preview
+check "boss with per-key preview"      'boss|'     boss   --preview
+check "chua with per-key preview"      'chuwa|'    chưa   --preview
+# The 2nd key of a double undid its mark (office, pass, coffee, boss); restore must not keep its undone letter.
+check "offfice keys stay office"        'offfice|'  offfice
+check "passs keys stay passs"            'passs|'     passs
+check "office restored twice"           'office|office|' "office
+office"
+
 if [ "$fail" -ne 0 ]; then
   echo "tests/unikey: FAILED" >&2
   exit 1
