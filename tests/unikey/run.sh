@@ -52,6 +52,9 @@ check "backspace keeps tone on o"      'hoaf<'     hò
 check "english word restored"          'status|'   status
 check "user restored"                  'user|'     user
 check "office restored"                'office|'   office
+check "coffee restored"                'coffee|'   coffee
+check "pass restored"                  'pass|'     pass
+check "boss restored"                  'boss|'     boss
 check "add restored"                   'add|'      add
 check "vietnamese word not restored"   'tieengs|'  tiếng
 check "mid-sequence commit resets"     'status|ddi' đi

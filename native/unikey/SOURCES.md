@@ -18,12 +18,17 @@ with TitanKeys' GPL-3.0. `ukengine/LICENSE` (LGPL-2.0) ships with the sources,
 the copyright and licence notices in each file are kept, and Settings >
 Licences lists the engine. Nothing built here talks to a network.
 
-Two portability patches, both marked in place and no wider:
+Three minimal patches, all marked in place and no wider:
 
 - `charset.cpp`: `<search.h>` is included only on Windows (POSIX and Android
   declare `bsearch` in `<stdlib.h>`, already included), and `<memory.h>`
   becomes `<string.h>`.
 - `unikey.cpp`: `<memory.h>` becomes `<string.h>`.
+- `ukengine.h` / `ukengine.cpp`: `restoreKeyStrokes` takes an optional
+  `bool requireMark = true` parameter; `processWordEnd` passes `false` so
+  English words whose Telex mark was already undone (e.g. `office` -> `ofice`,
+  `pass` -> `pas`, `coffee` -> `cofee`) still restore their full keystrokes
+  when `autoNonVnRestore` and `lastWordIsNonVn()` are both true.
 
 Everything else is byte-identical to the mirror above (`ukengine.sha256`
 covers the two patched files too, so a re-vendor shows the diff).
