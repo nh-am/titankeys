@@ -32,7 +32,16 @@ void popCodePoints(std::string &s, int backs) {
   }
 }
 
+// Applies the diff ukengine left in UnikeyBackspaces/UnikeyBuf/UnikeyBufChars
+// to the composing word. For UkKeyOutput (auto-restore of a non-Vietnamese
+// word) ukengine's own backs count undercounts by one on a word whose last key
+// undid a mark (office: the 2nd f), so the whole composing word is replaced by
+// the raw keystrokes instead of patching it, as Windows UniKey's host does.
 void applyLastDiff() {
+  if (UnikeyOutput == UkKeyOutput) {
+    g_composing.assign(reinterpret_cast<const char *>(UnikeyBuf), UnikeyBufChars > 0 ? static_cast<std::size_t>(UnikeyBufChars) : 0);
+    return;
+  }
   if (UnikeyBackspaces > 0) popCodePoints(g_composing, UnikeyBackspaces);
   if (UnikeyBufChars > 0) g_composing.append(reinterpret_cast<const char *>(UnikeyBuf), UnikeyBufChars);
 }
