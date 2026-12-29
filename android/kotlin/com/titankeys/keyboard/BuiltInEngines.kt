@@ -17,13 +17,16 @@ class HangulEngine(context: Context) : HangulComposer() {
     }
 }
 
-/** Vietnamese's engine ("telex"): [TelexComposer], with the input method's own word list for its choices. */
-class TelexEngine(context: Context) : TelexComposer() {
+/**
+ * Vietnamese's engine ("telex"): [UnikeyTelexComposer] (UniKey's ukengine, native/unikey/) with the input method's
+ * own word list for its choices, typing with plain-Kotlin [TelexComposer] where the native library is absent.
+ */
+class TelexEngine(context: Context) : UnikeyTelexComposer() {
     private val context = context.applicationContext
 
     override fun start(method: InputMethod, dataDir: java.io.File): Boolean {
         words = InputMethodList.words(context, method, null)
-        return true
+        return super.start(method, dataDir)
     }
 
     override fun stop() {

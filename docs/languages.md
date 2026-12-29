@@ -663,17 +663,22 @@ unless it's like password or whatever. if not hard then it should be learning fr
 
 ## Korean and Vietnamese
 
-Both are engines of TitanKeys' own, in plain Kotlin and checked on the JVM (`tests/languages`), named in `im.json` as
-`"engine": "hangul"` and `"engine": "telex"`.
+Both are engines in plain Kotlin and checked on the JVM (`tests/languages`), named in `im.json` as
+`"engine": "hangul"` and `"engine": "telex"`. Vietnamese's composer (`UnikeyTelexComposer`) delegates the typing
+itself to UniKey's ukengine (`native/unikey/`, checked by `tests/unikey`) where its library loaded, and to the
+plain-Kotlin engine below where it did not; the word-list choices are the same either way.
 
 - **Korean (`keyboard/Hangul.kt`):** the 2-set (Dubeolsik) layout on the printed keys, with Shift for ㅃ ㅉ ㄸ ㄲ ㅆ and
   ㅒ ㅖ. The syllable being built shows on the bar; once the next jamo can't join it, it's written to the field (가 + ㅂ +
   ㅏ is 가바). Backspace takes off the last jamo typed. Space, Enter, digits and marks write the syllable and go on as
   usual. No sentence capitals, since Shift is a letter key's other jamo. The word list's completions follow on the row,
   after the word as typed, which goes first because it's what Space writes (owner, #98); a swipe up opens the bigger menu.
-- **Vietnamese (`keyboard/Telex.kt`):** Telex. aa â, ee ê, oo ô, aw ă, ow ơ, uw ư (uow ươ), dd đ; s f r x j for the five
+- **Vietnamese (`keyboard/Telex.kt`, typed by UniKey's ukengine where it loaded):** Telex, as UniKey on Windows does
+  it: aa â, ee ê, oo ô, aw ă, ow ơ, uw ư (uow ươ), dd đ; s f r x j for the five
   tones, z to take the tone off; the same key again undoes its mark and types the key. The tone goes where the spelling
-  puts it, in the older style most people write (hòa, thúy). The word being typed shows on the bar, worked out again from
+  puts it, in the older style most people write (hòa, thúy); `vi_modern_tone` asks the engine for the newer style.
+  Free marking is on (a tone key may come before the vowel it lands on is finished), syllables are spell-checked, and
+  a finished word that is not Vietnamese gets its raw keystrokes back, so English words type as typed. The word being typed shows on the bar, worked out again from
   the keys typed, so Backspace takes the last key off. The word list's words that are the code without marks, or start
   with it, are its choices, after the word as typed, which is what Space writes, so the bar shows what Space types (#98);
   picked with the finger and Space. Telex is an engine

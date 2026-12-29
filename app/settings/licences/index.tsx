@@ -57,6 +57,7 @@ const licences = [
   // The Japanese entries (#56). F: draft.
   { title: "Mozc", subtitle: "BSD-3-Clause. Turns what you type into Japanese.", url: "https://github.com/google/mozc" },
   { title: "Mozc's dictionary", subtitle: "IPAdic, the Okinawa dictionary, Japanese Usage Dictionary and Tamachi, each under its own licence.", url: "https://github.com/google/mozc/tree/master/src/data/dictionary_oss" },
+  { title: "UniKey engine (ukengine)", subtitle: "LGPL-2.0/GPL-2.0. Turns Telex keys into Vietnamese, as UniKey on Windows does.", url: "https://www.unikey.org" },
 ];
 
 export default function Licences() {
