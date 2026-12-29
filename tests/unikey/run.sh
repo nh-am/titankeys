@@ -44,17 +44,17 @@ check "a new tone replaces the old"    asf       à
 check "the same tone key undoes it"    ass       as
 check "the same hat key undoes it"     aaa       aa
 check "w alone is ư"                   w         ư
-check "backspace removes last char"    tieengs<  tiến
-check "backspace keeps tone on o"      hoaf<     hò
+check "backspace removes last char"    'tieengs<'  tiến
+check "backspace keeps tone on o"      'hoaf<'     hò
 
 # Word end: auto-restore puts back the raw keystrokes of a non-Vietnamese word,
 # as UniKey on Windows does with the option on. '|' is Space (processWordEnd).
-check "english word restored"          status|   status
-check "user restored"                  user|     user
-check "office restored"                office|   office
-check "add restored"                   add|      add
-check "vietnamese word not restored"   tieengs|  tiếng
-check "mid-sequence commit resets"     status|ddi đi
+check "english word restored"          'status|'   status
+check "user restored"                  'user|'     user
+check "office restored"                'office|'   office
+check "add restored"                   'add|'      add
+check "vietnamese word not restored"   'tieengs|'  tiếng
+check "mid-sequence commit resets"     'status|ddi' đi
 
 if [ "$fail" -ne 0 ]; then
   echo "tests/unikey: FAILED" >&2
