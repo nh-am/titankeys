@@ -14,13 +14,14 @@ import java.util.Locale
  * The word being typed is the engine's code, on the bar; the keys typed are kept, and the word is worked out from them each
  * time, so Backspace takes the last key off (tiếng → tiêng). Space, Enter, a mark or a digit writes the word and goes on as
  * usual. With a word list, the choices are its words that are the code without their marks or start with it (tieng → tiếng),
- * picked as English's are, with the finger and Space. Plain Kotlin, checked on the JVM; [TelexEngine] is the keyboard's.
+ * picked as English's are, with the finger and Space. Plain Kotlin, checked on the JVM; [UnikeyTelexComposer]
+ * (UniKey's ukengine) types with it where native/unikey/'s library is absent, so it stays the fallback.
  */
 open class TelexComposer(protected var words: WordList? = null) : InputEngine {
-    /** The keys typed for the word being built, as typed. */
-    private val typed = StringBuilder()
-    private var choices: List<String> = emptyList()
-    private var modernToneStyle = false
+    /** The keys typed for the word being built, as typed. [UnikeyTelexComposer] keeps these beside the engine's. */
+    protected val typed = StringBuilder()
+    protected var choices: List<String> = emptyList()
+    protected var modernToneStyle = false
 
     override fun start(method: InputMethod, dataDir: java.io.File): Boolean = true
 
@@ -85,23 +86,23 @@ open class TelexComposer(protected var words: WordList? = null) : InputEngine {
         reset()
     }
 
-    /** The word being built, as it shows. */
-    fun code(): String = spell(typed, modernToneStyle)
+    /** The word being built, as it shows. [UnikeyTelexComposer]'s engine says it instead when its library loaded. */
+    open fun code(): String = spell(typed, modernToneStyle)
 
-    private fun state(): EngineState {
+    protected fun state(): EngineState {
         val code = code()
         choices = if (code.isEmpty()) emptyList() else choices(0, CHOICES)
         return EngineState(code = code, choices = choices)
     }
 
     /** The word [keys] spell, as Space writes it. */
-    private fun spoken(keys: String) = spell(keys, modernToneStyle)
+    protected open fun spoken(keys: String) = spell(keys, modernToneStyle)
 
     /**
      * The word list's words that start with [code], up to [limit]; where none does and [code] is no word either, the word one slip
      * in the keys would have spelled ([EngineSlips]): on the bar only, as Space writes the word as typed.
      */
-    private fun listed(code: String, limit: Int): List<String> {
+    protected fun listed(code: String, limit: Int): List<String> {
         val words = words ?: return emptyList()
         val found = words.complete(code, limit).filter { it != code }
         if (found.isNotEmpty() || words.has(code)) return found
@@ -118,7 +119,7 @@ open class TelexComposer(protected var words: WordList? = null) : InputEngine {
     private var slipWord: String? = null
 
 
-    private fun commitAndPass(): EngineState {
+    protected open fun commitAndPass(): EngineState {
         if (typed.isEmpty()) return EngineState.UNHANDLED
         val text = code()
         typed.setLength(0)

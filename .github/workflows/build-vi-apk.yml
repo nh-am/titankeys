@@ -67,6 +67,12 @@ jobs:
             platform-tools "platforms;android-$PLATFORM_VERSION" \
             "build-tools;$BUILD_TOOLS_VERSION" "ndk;$NDK_VERSION"
           echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+      - name: Build UniKey native library and run its checks
+        env:
+          NDK_VERSION: ${{ steps.tools.outputs.ndk }}
+        run: |
+          export ANDROID_NDK="$ANDROID_HOME/ndk/$NDK_VERSION"
+          (cd titankeys && bash tests/unikey/run.sh && bash native/unikey/build.sh)
       - name: Prepare signing keystore (persistent secret or ephemeral fallback)
         env:
           KEYSTORE_B64: ${{ secrets.INK_KEYSTORE_BASE64 }}
